@@ -28,12 +28,14 @@ const CLICK_HINT = {
   steer: "Footsteps in the blue zone send out tips. Click to add an extra stone.",
   flock: "Footsteps scare the flock. Hold the mouse down to pull it.",
   verlet: "Move the mouse through the branches to push them",
-  flow: "Footsteps and clicks send a burst of particles"
+  flow: "Footsteps and clicks send a burst of particles",
+  slime: "Click a keystone to touch it, click again to let go. Touch 2, 3 or 4 to grow veins between them."
 };
 
 // ---------- engine events become signals ----------
 L.on("exp", e => { setCur(e); toast(CLICK_HINT[e.id] || e.name); save(); });
 L.on("pause", p => setPaused(p));
+L.on("touch", t => toast(t.count ? "Touching " + t.count + (t.count === 1 ? " stone" : " stones") + (t.on ? "" : " (let go of one)") : "Let go of all the stones"));
 L.on("param", () => touchValues());
 L.on("view", v => setView(v));
 L.on("camera", () => { const z = L.cam.zoom; setZoomLabel(Math.abs(z - 1) < 0.01 && !L.cam.panX && !L.cam.panY ? "Fit" : Math.round(z * 100) + "%"); });
@@ -88,4 +90,4 @@ if (q.has("tab")) openTab(q.get("tab"));
 if (q.has("view")) switchView(q.get("view"));
 if (q.has("visitors")) { L.layout.visitors = +q.get("visitors"); touchValues(); }
 if (q.has("skip")) setTimeout(() => L.skip(+q.get("skip")), 400);   // after the first layout has settled
-window.NOC_UI = { record, H, iters, fullState, applyState, switchView, openTab, exportSheet, toggleStar };   // handy in the console
+window.NOC_UI = { LAB: L, record, H, iters, fullState, applyState, switchView, openTab, exportSheet, toggleStar };   // handy in the console

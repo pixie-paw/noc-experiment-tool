@@ -21,8 +21,8 @@ export function DesignTab() {
           </Section>
         )}</For>
       )}</Show>
-      <Section name="roots" title="Footstep roots" count="all experiments">
-        <For each={L.ROOT_PARAMS}>{p => <Control scope={{ store: L.roots }} p={p} label="Footstep roots" />}</For>
+      <Section name="trails" title="Footstep trails" count="all experiments">
+        <For each={L.TRAIL_PARAMS}>{p => <Control scope={{ store: L.trails }} p={p} label="Footstep trails" />}</For>
       </Section>
       <Section name="look" title="Look" count="all experiments">
         <For each={L.LOOK_PARAMS}>{p => <Control scope={{ store: L.look }} p={p} label="Look" />}</For>

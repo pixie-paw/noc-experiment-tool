@@ -1,5 +1,5 @@
 // persist.js: the whole state as one object, so it can be saved, exported and loaded again.
-// It holds every experiment's settings, the look, the footstep roots, the filter stack and the layout.
+// It holds every experiment's settings, the look, the footstep trails, the filter stack and the layout.
 import { LAB as L } from "../core.js";
 import { touchValues, touchFilters, touchLayout, touchPresets, setSelZone, setSelStone } from "./state.js";
 
@@ -15,7 +15,7 @@ export function newFilter(type, P, on = true) {
 export function fullState() {
   const experiments = {};
   for (const e of L.exps) experiments[e.id] = Object.assign({}, e.P);
-  return { app: "noc-lab", version: 3, current: L.cur ? L.cur.id : null, experiments, look: Object.assign({}, L.look), roots: Object.assign({}, L.roots),
+  return { app: "noc-lab", version: 3, current: L.cur ? L.cur.id : null, experiments, look: Object.assign({}, L.look), trails: Object.assign({}, L.trails),
            filters: L.filters.map(f => ({ type: f.type, on: f.on, P: Object.assign({}, f.P) })), layout: clone(L.layout) };
 }
 
@@ -23,7 +23,7 @@ export function fullState() {
 export function applyState(st, rebuild = true) {
   for (const e of L.exps) { const src = st.experiments && st.experiments[e.id]; if (src) for (const p of e.params) if (p.id in src) e.P[p.id] = src[p.id]; }
   if (st.look) for (const p of L.LOOK_PARAMS) if (p.id in st.look) L.look[p.id] = st.look[p.id];
-  if (st.roots) for (const p of L.ROOT_PARAMS) if (p.id in st.roots) L.roots[p.id] = st.roots[p.id];
+  if (st.trails) for (const p of L.TRAIL_PARAMS) if (p.id in st.trails) L.trails[p.id] = st.trails[p.id];
   if (Array.isArray(st.filters)) L.filters = st.filters.filter(f => L.FILTERS[f.type]).map(f => newFilter(f.type, f.P, f.on !== false));
   let resized = false;
   if (st.layout && st.layout.zones) {

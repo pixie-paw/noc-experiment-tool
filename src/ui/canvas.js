@@ -114,9 +114,11 @@ L.on("overlay", ctx => {
     const x = X(L.m(s.x)), y = Y(L.m(s.y)), isBad = bad.has(s), sel = L.editLayout && s === sSel;
     ctx.strokeStyle = isBad ? "rgba(242,72,34,0.8)" : "rgba(255,255,255,0.35)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.arc(x, y, S(ring), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(40,40,40,0.85)"; ctx.strokeStyle = sel ? "#0d99ff" : isBad ? "#f24822" : "rgba(255,255,255,0.8)"; ctx.lineWidth = sel ? 2 : 1.2;
+    const touched = L.touched.has(s.id);
+    ctx.fillStyle = touched ? "rgba(255,176,32,0.9)" : "rgba(40,40,40,0.85)"; ctx.strokeStyle = sel ? "#0d99ff" : isBad ? "#f24822" : touched ? "#ffb020" : "rgba(255,255,255,0.8)"; ctx.lineWidth = sel ? 2 : 1.2;
     ctx.beginPath(); ctx.arc(x, y, S(r), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#fff"; const n = String(i + 1); ctx.fillText(n, x - ctx.measureText(n).width / 2, y + 4);
+    if (touched) { ctx.strokeStyle = "rgba(255,176,32,0.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, S(r) + 4, 0, Math.PI * 2); ctx.stroke(); }   // a hand on the stone
+    ctx.fillStyle = touched ? "#1e1e1e" : "#fff"; const n = String(i + 1); ctx.fillText(n, x - ctx.measureText(n).width / 2, y + 4);
   });
 });
 

@@ -8,7 +8,7 @@
 //                 (zoom and pan), footsteps and visitors, the screen wall, the frame loop
 //
 // The panels and buttons around the stage live in src/ui/, the filters in filters.js,
-// the footstep roots (a layer on top of every experiment) in footroots.js.
+// the footstep trails (a layer on top of every experiment) in footsteps.js.
 // Every experiment file calls LAB.add({...}) to plug itself in.
 
 // ---------- 1. Vec: a 2D vector ----------
@@ -170,7 +170,8 @@ const LAB = (() => {
     free: { x: 0, y: 0, w: 100, h: 100 },   // the part of the window not covered by panels
     editLayout: false,            // true while the Layout tab is open: dragging edits zones and stones
     footsteps: [], visitors: [],
-    layers: []                    // extra drawing layers that run in every experiment (footroots.js)
+    touched: new Set(),           // ids of the keystones someone is touching right now
+    layers: []                    // extra drawing layers that run in every experiment (footsteps.js)
   };
 
   // ----- the installation: size, zones, keystones, visitors, screen wall (all in metres) -----
@@ -207,7 +208,7 @@ const LAB = (() => {
     for (const z of zs) { r -= z.w * z.h; if (r <= 0) return new Vec(L.m(z.x + rand(z.w)), L.m(z.y + rand(z.h))); }
     const z = zs[0]; return new Vec(L.m(z.x + rand(z.w)), L.m(z.y + rand(z.h)));
   };
-  L.stonesPx = () => L.layout.stones.map(s => ({ x: L.m(s.x), y: L.m(s.y), r: L.m(L.layout.stoneSize / 2), ring: L.m(L.layout.stoneSize / 2 + L.layout.ring) }));
+  L.stonesPx = () => L.layout.stones.map(s => ({ id: s.id, touched: L.touched.has(s.id), x: L.m(s.x), y: L.m(s.y), r: L.m(L.layout.stoneSize / 2), ring: L.m(L.layout.stoneSize / 2 + L.layout.ring) }));
   // root positions for buildTree(): trunks around the rim of every keystone, pointing outward,
   // plus "extra" roots at random spots inside the zones
   L.treeStarts = (fromStones, perStone, extra) => {
@@ -220,15 +221,31 @@ const LAB = (() => {
     return st;
   };
 
+  // ----- touching the keystones -----
+  // In the installation people touch the stones. In the tool you click a stone to touch it and
+  // click it again to let go, so you can touch 1, 2, 3 or all 4 at the same time.
+  // An experiment can react with onTouch(stone, on, L), and everything else hears the "touch" event.
+  L.touchedPx = () => L.stonesPx().filter(s => s.touched);
+  L.setTouch = (id, on) => {
+    if (on === L.touched.has(id)) return;
+    on ? L.touched.add(id) : L.touched.delete(id);
+    const s = L.stonesPx().find(k => k.id === id);
+    if (s && L.cur.onTouch) L.cur.onTouch(s, on, L);
+    L.emit("touch", { id, on, count: L.touched.size });
+    if (L.paused) render();
+  };
+  // which keystone is under this point (world pixels), if any: the stone itself plus half its ring
+  L.stoneAt = (x, y) => L.stonesPx().find(s => Math.hypot(s.x - x, s.y - y) < s.r + (s.ring - s.r) * 0.5);
+
   // ----- tiny event system, so the interface can listen to the engine -----
   const handlers = {};
   L.on = (ev, fn) => (handlers[ev] = handlers[ev] || []).push(fn);
   L.emit = (ev, data) => (handlers[ev] || []).forEach(fn => fn(data));
 
-  // a layer: { canvas, sim(), live(ctx)?, reset()? }. sim draws into its canvas every frame,
+  // a layer: { canvas, sim(), live(ctx)?, reset()?, resize()? }. sim draws into its canvas every frame,
   // live draws things that aren't kept (like the foot glow) straight into the frame.
   L.addLayer = ly => { L.layers.push(ly); if (L.W) sizeLayer(ly); };
-  const sizeLayer = ly => { ly.canvas.width = Math.round(L.W * L.q); ly.canvas.height = Math.round(L.H * L.q); };
+  const sizeLayer = ly => { ly.canvas.width = Math.round(L.W * L.q); ly.canvas.height = Math.round(L.H * L.q); if (ly.resize) ly.resize(); };
 
   // an experiment is an object with: id, name, chapter, about, params, setup(), frame(ctx)
   // and optional: click(x, y), onStep(x, y), overlay(ctx), persist, fade(), stats(), onParam(id)
@@ -312,7 +329,7 @@ const LAB = (() => {
     const s = { x, y, h: heading, t: L.time };
     L.footsteps.push(s);
     if (L.footsteps.length > 400) L.footsteps.shift();
-    if (L.cur.onStep && !(L.roots && L.roots.own === false)) L.cur.onStep(x, y, L);   // footroots.js can switch this off
+    if (L.cur.onStep && !(L.trails && L.trails.own === false)) L.cur.onStep(x, y, L);   // footsteps.js can switch this off
     L.emit("step", s);
   };
   // a walker leaves a step every "stride" metres, a bit to the left, then a bit to the right
@@ -402,7 +419,7 @@ const LAB = (() => {
       mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalAlpha = 1; mctx.globalCompositeOperation = "source-over";
       mctx.clearRect(0, 0, mix.width, mix.height); mctx.drawImage(ink, 0, 0);
       if (L.ghostA > 0) { mctx.globalAlpha = L.ghostA; mctx.drawImage(ghost, 0, 0); mctx.globalAlpha = 1; }
-      // the shared layers (footstep roots) sit on top of the experiment, before the glow and the clipping
+      // the shared layers (footstep trails) sit on top of the experiment, before the glow and the clipping
       for (const ly of L.layers) {
         mctx.drawImage(ly.canvas, 0, 0);
         if (ly.live) { mctx.setTransform(L.q, 0, 0, L.q, 0, 0); ly.live(mctx); mctx.setTransform(1, 0, 0, 1, 0, 0); }
@@ -523,6 +540,8 @@ const LAB = (() => {
       L.mouse.down = true;
       const [x, y] = L.toWorld(ev.clientX, ev.clientY);
       if (x < 0 || y < 0 || x > L.W || y > L.H) return;
+      const st = L.stoneAt(x, y);
+      if (st) { L.setTouch(st.id, !st.touched); return; }       // a click on a keystone touches it (or lets go)
       if (L.cur.click) { L.cur.click(x, y, L); if (L.paused) render(); }
     });
     window.addEventListener("pointerup", () => { L.mouse.down = false; });

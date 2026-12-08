@@ -31,8 +31,19 @@ The book explains how to simulate natural systems in code: vectors, forces, part
 | 3. Flocking cords | [Ch 5, Flocking](https://natureofcode.com/autonomous-agents/#flocking) | Separation, alignment and cohesion, plus a noise flow field. The trails bundle into cords. |
 | 4. Springy branches | [Ch 6, Physics libraries](https://natureofcode.com/physics-libraries/) | A grown tree turns into Verlet points joined by springs. It sways in a noise wind and gets pushed when you move through it. |
 | 5. Particles along branches | [Ch 4, Particles](https://natureofcode.com/particles/) and ch 5 path following | Particles start at the roots, follow the branches and flash when they reach a tip. |
+| 6. Slime mould network | [Ch 5, Autonomous agents](https://natureofcode.com/autonomous-agents/) plus Physarum (Jeff Jones, 2010) | Thousands of tiny agents follow each other's trails and build a network of veins by themselves. This is our ambient pattern for the main canvas: it keeps running on its own, and only touching the stones makes new imagery form. |
 
-In all five, the branches start at the keystones or steer toward them, and they react to the footsteps of visitors.
+In all of them, the branches start at the keystones or steer toward them, and they react to the footsteps of visitors.
+
+**Touching the keystones.** In the installation people touch the stones. In the tool you click a stone to touch it and click it again to let go, so you can test 1, 2, 3 or all 4 at once. Touched stones turn orange on the canvas. For now the slime mould is the experiment that reacts to it:
+
+- **1 stone:** that stone becomes food. Agents close by rush in and keep steering toward it, the network around it glows, and rings of light keep running outward from it, like a signal through the mycelium.
+- **2 stones:** scent also runs between the two, so a vein grows from one to the other and lights up. Real slime mould does this too: it finds short paths between food sources.
+- **3 stones:** a triangle of veins.
+- **4 stones:** every stone also links to the middle, the agents look further ahead so the veins get bolder, and the rings pulse together. The whole canvas turns into one network.
+- **Letting go:** the agents around that stone scatter and the network relaxes again.
+
+The footstep trails feed the slime mould too, so you can see people's walking reach into the network.
 
 ## The tool
 
@@ -42,7 +53,7 @@ The first version was one page with sliders, and every time you moved a slider t
 
 **Footsteps and visitors.** If you move your mouse through the interaction zone you leave footsteps, one every 70 cm, and every experiment reacts to them in its own way. A footstep plants a small tree, sends out new steering tips, scares the flock, pushes the springy branches away or sends a burst of particles. You can also add simulated visitors that walk across the floor, slow down and sometimes stop at a keystone, so you can see what happens with a few people in the room without having to move the mouse yourself.
 
-**Footstep roots.** This is how the interaction zone works in the real installation, so it runs on top of every experiment. Every footstep sends out 4 roots, one toward each keystone. We didn't want them to shoot at the stones like arrows, so each root starts off in its own direction and only slowly bends toward its stone, the way a root bends toward water (it's the seek force from chapter 5, but weak at first and stronger the further the root grew). Every root gets its own length, so most of them stop halfway and now and then one makes it all the way. On the way they fork off little side twigs, and when a root bumps into a root of an earlier footstep it fuses with it, like real hyphae do, so a walk turns into one network. Where a root or twig stops, a small flower opens: petals, mushroom gills or a ring of spores. There's also one under the foot itself, with a soft pool of light and a ripple. After that everything fades away slowly. You find all the settings in the Design tab under "Footstep roots", and you can switch off the experiment's own reaction to a step if you only want to see the roots. By default the roots copy the line shape and line drawing of the experiment you're in, so they fit in with the rest of the picture.
+**Footstep trails.** This is how the interaction zone works in the real installation, so it runs on top of every experiment. Every footstep warms up the floor and lets out a swarm of particles. A quarter of them heads for each keystone, so they fan out toward all 4 stones at once. They drift there through a flow field (curl noise, like the flow field following in chapter 5), and the pull toward their stone starts weak and gets stronger the further they got, so the paths curve instead of shooting at the stones. Every particle gets its own range, so most of them give up halfway and now and then one makes it all the way. We don't draw the particles themselves. They leave heat in a heat field that spreads and cools down, so what you see is a heatmap of where people walked. You can draw it as a soft glow, as contour lines (like a topographic map) or as dither dots. A thin ripple runs out from every foot when it lands. You find all the settings in the Design tab under "Footstep trails", and you can switch off the experiment's own reaction to a step if you only want to see the trails.
 
 **Floor view and screen wall.** Besides the floor there's a second space with a row of 3 or 4 screens next to each other. The Screens view takes the main canvas, crops it to the shape of that wall and splits it over the screens. You set the number of screens, their size and the gap between them, and you choose if the gaps hide part of the picture (like looking through window frames) or if the picture is cut into equal parts.
 
@@ -115,10 +126,11 @@ The link between the two halves is small. The engine fires events (`L.on("param"
 | `src/styles.css` | How the tool looks (light and dark). |
 | `src/core.js` | Shared tools (`Vec`, Perlin `noise()`, `buildTree()`) and the engine: the floor in metres, the zones and keystones, footsteps and visitors, the camera, the glow, the frame loop, the crossfade and the screen wall. |
 | `src/lines.js` | The line shapes (how a line bends while it grows) and the line drawing styles (plain, taper, beads, double wall, septa, hairline) that every experiment can use. |
-| `src/footroots.js` | The footstep roots: the roots that grow from every step toward the keystones, the side twigs, the fusing, the blooms and the foot glow. It draws into its own layer, which the engine puts on top of every experiment. |
+| `src/field.js` | The heat field: a grid of numbers that things drop heat into, which spreads and cools every frame. It can draw itself as a glow, as contour lines (marching squares) or as dither dots. |
+| `src/footsteps.js` | The footstep trails: the particles that leave every step toward the keystones and the heat they leave behind, plus the ripple under the foot. It draws into its own layer, which the engine puts on top of every experiment. |
 | `src/filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
 | `src/filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
-| `src/exp-a-tree.js` to `src/exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
+| `src/exp-a-tree.js` to `src/exp-f-slime.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
 | `src/ui/App.jsx` | The interface (Solid). It connects the engine's events to the signals and puts the panels on the page. |
 | `src/ui/LeftPanel.jsx`, `RightPanel.jsx`, `Toolbar.jsx` | The two floating panels and the toolbar. |
 | `src/ui/tabs/` | One component per tab: Design, Layout, Filters, History and Presets. |
@@ -150,6 +162,6 @@ Each branch becomes a pull request that explains why we made the change and what
 
 - Daniel Shiffman, *The Nature of Code* (2024 edition), [natureofcode.com](https://natureofcode.com), with its examples at [github.com/nature-of-code/noc-book-2](https://github.com/nature-of-code/noc-book-2).
 - The pygame versions of the book's examples by Hohnik, [github.com/Hohnik/noc-examples-pygame](https://github.com/Hohnik/noc-examples-pygame), which we used to check how the steering and particle examples work.
-- Jason Webb's list of growth algorithms, [github.com/jasonwebb/morphogenesis-resources](https://github.com/jasonwebb/morphogenesis-resources), for the fungal growth ideas (fusing, blooms, and the slime mould and space colonization experiments we're planning).
+- Jason Webb's list of growth algorithms, [github.com/jasonwebb/morphogenesis-resources](https://github.com/jasonwebb/morphogenesis-resources), for the heat field (the Physarum trail map) and the slime mould and space colonization experiments.
 - The steering and flocking behaviours come from Craig Reynolds' work on autonomous characters, which chapter 5 explains.
 - We used Claude (Anthropic) as a coding partner while building this.
