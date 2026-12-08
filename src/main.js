@@ -11,4 +11,5 @@ import "./exp-b-steering.js";
 import "./exp-c-flocking.js";
 import "./exp-d-verlet.js";
 import "./exp-e-flow.js";
+import "./exp-f-slime.js";
 import "./ui/App.jsx";

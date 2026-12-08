@@ -11,7 +11,7 @@
 // a heatmap of where people walked, drawn as a glow, as contour lines or as dither dots.
 //
 // When the current experiment has a field of its own (the slime mould does), the particles
-// drop their heat in there instead, so the footsteps literally feed that experiment.
+// also drop their heat in there, so the footsteps literally feed that experiment.
 //
 // Where it comes from:
 //   flow field following, Nature of Code ch 5 (example 5.4, also in Hohnik/noc-examples-pygame):
@@ -50,16 +50,17 @@ const layer = document.createElement("canvas"), ctx = layer.getContext("2d");
 const field = new Field(4);                               // 4 world px = 2 cm per cell
 let parts = [], rings = [];
 
-// the experiment's own field if it has one (the slime mould), otherwise ours
-const target = () => (L.cur && L.cur.field) ? [L.cur.field, L.cur.fieldGain || 1] : [field, 1];
+// the experiment's own field if it has one (the slime mould), which gets fed too
+const other = () => (L.cur && L.cur.field) ? [L.cur.field, L.cur.fieldGain || 1] : [null, 0];
 
 // ---------- a footstep ----------
 L.on("step", s => {
   const T = L.trails;
   if (!T.on) return;
   rings.push({ x: s.x, y: s.y, t: L.time });
-  const [F, g] = target();
-  F.splat(s.x, s.y, L.m(0.12), T.heat * 4 * g);           // the foot itself warms up
+  const [O, g] = other();
+  field.splat(s.x, s.y, L.m(0.12), T.heat * 4);            // the foot itself warms up
+  if (O) O.splat(s.x, s.y, L.m(0.12), T.heat * 4 * g);
   if (parts.length > 6000) return;                        // a crowded floor: skip the particles, keep the warm spot
   const stones = L.stonesPx(), n = Math.round(T.count);
   for (let i = 0; i < n; i++) {
@@ -78,7 +79,7 @@ L.on("step", s => {
 
 // ---------- every frame ----------
 function sim() {
-  const T = L.trails, [F, g] = target(), step = L.m(T.speed) / 60, k = 0.004, z = L.time * 0.04;
+  const T = L.trails, [O, g] = other(), step = L.m(T.speed) / 60, k = 0.004, z = L.time * 0.04;
   for (const p of parts) {
     const t = Math.min(1, p.go / p.limit);
     // the flow field: curl noise, the sideways slope of a noise hill, so it swirls without bunching up
@@ -92,16 +93,17 @@ function sim() {
     }
     const s = step * p.v;
     p.x += Math.cos(p.h) * s; p.y += Math.sin(p.h) * s; p.go += s;
-    F.add(p.x, p.y, T.heat * (1 - 0.6 * t) * g);
+    const v = T.heat * (1 - 0.6 * t);
+    field.add(p.x, p.y, v);
+    if (O) O.add(p.x, p.y, v * g);
     if (p.go >= p.limit || p.x < 0 || p.y < 0 || p.x > L.W || p.y > L.H) p.dead = true;
   }
   parts = parts.filter(p => !p.dead);
   rings = rings.filter(r => L.time - r.t < 1.6);
 
-  // our own field only runs (and gets drawn) when the experiment doesn't have one
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, layer.width, layer.height);
   ctx.setTransform(L.q, 0, 0, L.q, 0, 0);
-  if (F === field && (field.max > 1e-3 || parts.length)) {
+  if (field.max > 1e-3 || parts.length) {
     field.step(T.spread, 1 - Math.pow(0.03, 1 / (60 * T.life)));   // down to 3% after "Fade time"
     field.draw(ctx, L, T.mode, T.gain, T.levels);
   }

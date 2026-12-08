@@ -69,10 +69,17 @@ export class Field {
     this.a = b; this.b = a; this.max = max;
   }
 
-  // draw into ctx (world pixels). gain: how bright, levels: number of contour lines, width: their thickness
-  draw(ctx, L, mode, gain = 1, levels = 6, width = 1) {
+  // draw into ctx (world pixels). gain: how bright, levels: number of contour lines, width: their thickness.
+  // light (optional): a coarser grid { arr, cols, cell } that multiplies the brightness, cell by cell
+  draw(ctx, L, mode, gain = 1, levels = 6, width = 1, light = null) {
     if (this.max < 1e-3) return;
-    const { a, cols, rows, cell } = this, tone = v => 1 - Math.exp(-v * gain);
+    const { cols, rows, cell } = this, tone = v => 1 - Math.exp(-v * gain);
+    let a = this.a;
+    if (light) {
+      const lit = this.lit || (this.lit = new Float32Array(a.length)), r = cell / light.cell, la = light.arr, lc = light.cols;
+      for (let j = 0, k = 0; j < rows; j++) { const row = ((j * r) | 0) * lc; for (let i = 0; i < cols; i++, k++) lit[k] = a[k] * la[row + ((i * r) | 0)]; }
+      a = lit;
+    }
     if (mode === "contours") {
       ctx.strokeStyle = L.white(0.85); ctx.lineWidth = width * L.look.weight; ctx.lineCap = "round";
       const p = new Path2D(), t = new Float32Array(a.length);

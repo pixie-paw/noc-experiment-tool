@@ -31,8 +31,19 @@ The book explains how to simulate natural systems in code: vectors, forces, part
 | 3. Flocking cords | [Ch 5, Flocking](https://natureofcode.com/autonomous-agents/#flocking) | Separation, alignment and cohesion, plus a noise flow field. The trails bundle into cords. |
 | 4. Springy branches | [Ch 6, Physics libraries](https://natureofcode.com/physics-libraries/) | A grown tree turns into Verlet points joined by springs. It sways in a noise wind and gets pushed when you move through it. |
 | 5. Particles along branches | [Ch 4, Particles](https://natureofcode.com/particles/) and ch 5 path following | Particles start at the roots, follow the branches and flash when they reach a tip. |
+| 6. Slime mould network | [Ch 5, Autonomous agents](https://natureofcode.com/autonomous-agents/) plus Physarum (Jeff Jones, 2010) | Thousands of tiny agents follow each other's trails and build a network of veins by themselves. This is our ambient pattern for the main canvas: it keeps running on its own, and only touching the stones makes new imagery form. |
 
-In all five, the branches start at the keystones or steer toward them, and they react to the footsteps of visitors.
+In all of them, the branches start at the keystones or steer toward them, and they react to the footsteps of visitors.
+
+**Touching the keystones.** In the installation people touch the stones. In the tool you click a stone to touch it and click it again to let go, so you can test 1, 2, 3 or all 4 at once. Touched stones turn orange on the canvas. For now the slime mould is the experiment that reacts to it:
+
+- **1 stone:** that stone becomes food. Agents close by rush in and keep steering toward it, the network around it glows, and rings of light keep running outward from it, like a signal through the mycelium.
+- **2 stones:** scent also runs between the two, so a vein grows from one to the other and lights up. Real slime mould does this too: it finds short paths between food sources.
+- **3 stones:** a triangle of veins.
+- **4 stones:** every stone also links to the middle, the agents look further ahead so the veins get bolder, and the rings pulse together. The whole canvas turns into one network.
+- **Letting go:** the agents around that stone scatter and the network relaxes again.
+
+The footstep trails feed the slime mould too, so you can see people's walking reach into the network.
 
 ## The tool
 
@@ -119,7 +130,7 @@ The link between the two halves is small. The engine fires events (`L.on("param"
 | `src/footsteps.js` | The footstep trails: the particles that leave every step toward the keystones and the heat they leave behind, plus the ripple under the foot. It draws into its own layer, which the engine puts on top of every experiment. |
 | `src/filters.js` | The classic filters. Each one is a small object with its settings and an `apply()` function. |
 | `src/filters-more.js` | The filters from other media (film, print, video, music, science, textile, stage). |
-| `src/exp-a-tree.js` to `src/exp-e-flow.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
+| `src/exp-a-tree.js` to `src/exp-f-slime.js` | One file per experiment. Each one starts with a comment that explains the idea from the book. |
 | `src/ui/App.jsx` | The interface (Solid). It connects the engine's events to the signals and puts the panels on the page. |
 | `src/ui/LeftPanel.jsx`, `RightPanel.jsx`, `Toolbar.jsx` | The two floating panels and the toolbar. |
 | `src/ui/tabs/` | One component per tab: Design, Layout, Filters, History and Presets. |

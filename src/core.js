@@ -170,6 +170,7 @@ const LAB = (() => {
     free: { x: 0, y: 0, w: 100, h: 100 },   // the part of the window not covered by panels
     editLayout: false,            // true while the Layout tab is open: dragging edits zones and stones
     footsteps: [], visitors: [],
+    touched: new Set(),           // ids of the keystones someone is touching right now
     layers: []                    // extra drawing layers that run in every experiment (footsteps.js)
   };
 
@@ -207,7 +208,7 @@ const LAB = (() => {
     for (const z of zs) { r -= z.w * z.h; if (r <= 0) return new Vec(L.m(z.x + rand(z.w)), L.m(z.y + rand(z.h))); }
     const z = zs[0]; return new Vec(L.m(z.x + rand(z.w)), L.m(z.y + rand(z.h)));
   };
-  L.stonesPx = () => L.layout.stones.map(s => ({ x: L.m(s.x), y: L.m(s.y), r: L.m(L.layout.stoneSize / 2), ring: L.m(L.layout.stoneSize / 2 + L.layout.ring) }));
+  L.stonesPx = () => L.layout.stones.map(s => ({ id: s.id, touched: L.touched.has(s.id), x: L.m(s.x), y: L.m(s.y), r: L.m(L.layout.stoneSize / 2), ring: L.m(L.layout.stoneSize / 2 + L.layout.ring) }));
   // root positions for buildTree(): trunks around the rim of every keystone, pointing outward,
   // plus "extra" roots at random spots inside the zones
   L.treeStarts = (fromStones, perStone, extra) => {
@@ -219,6 +220,22 @@ const LAB = (() => {
     for (let i = 0; i < extra; i++) { const p = L.randomIn(); st.push({ x: p.x, y: p.y }); }
     return st;
   };
+
+  // ----- touching the keystones -----
+  // In the installation people touch the stones. In the tool you click a stone to touch it and
+  // click it again to let go, so you can touch 1, 2, 3 or all 4 at the same time.
+  // An experiment can react with onTouch(stone, on, L), and everything else hears the "touch" event.
+  L.touchedPx = () => L.stonesPx().filter(s => s.touched);
+  L.setTouch = (id, on) => {
+    if (on === L.touched.has(id)) return;
+    on ? L.touched.add(id) : L.touched.delete(id);
+    const s = L.stonesPx().find(k => k.id === id);
+    if (s && L.cur.onTouch) L.cur.onTouch(s, on, L);
+    L.emit("touch", { id, on, count: L.touched.size });
+    if (L.paused) render();
+  };
+  // which keystone is under this point (world pixels), if any: the stone itself plus half its ring
+  L.stoneAt = (x, y) => L.stonesPx().find(s => Math.hypot(s.x - x, s.y - y) < s.r + (s.ring - s.r) * 0.5);
 
   // ----- tiny event system, so the interface can listen to the engine -----
   const handlers = {};
@@ -523,6 +540,8 @@ const LAB = (() => {
       L.mouse.down = true;
       const [x, y] = L.toWorld(ev.clientX, ev.clientY);
       if (x < 0 || y < 0 || x > L.W || y > L.H) return;
+      const st = L.stoneAt(x, y);
+      if (st) { L.setTouch(st.id, !st.touched); return; }       // a click on a keystone touches it (or lets go)
       if (L.cur.click) { L.cur.click(x, y, L); if (L.paused) render(); }
     });
     window.addEventListener("pointerup", () => { L.mouse.down = false; });
